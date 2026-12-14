@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: aviva_postgres_dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aviva
+      POSTGRES_PASSWORD: aviva_dev_password
+      POSTGRES_DB: aviva
+      TZ: UTC
+    ports:
+      - "5455:5432"
+    volumes:
+      - aviva_pgdata_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aviva -d aviva"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    container_name: aviva_mailpit_dev
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  # Opcional para envio automático de lembretes no WhatsApp:
+  # docker compose -f docker-compose.dev.yml --profile whatsapp up -d
+  waha:
+    image: devlikeapro/waha:latest
+    container_name: aviva_waha_dev
+    profiles: ["whatsapp"]
+    restart: unless-stopped
+    ports:
+      - "3095:3000"
+    environment:
+      WHATSAPP_DEFAULT_ENGINE: WEBJS
+      WAHA_PRINT_QR: "true"
+
+volumes:
+  aviva_pgdata_dev:

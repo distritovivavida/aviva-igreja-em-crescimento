@@ -1,0 +1,1061 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MembershipRole {
+  PRIMARY_ADMIN
+  ADMIN
+  VIEWER
+}
+
+enum ThemePreference {
+  LIGHT
+  DARK
+  SYSTEM
+}
+
+enum AuthTokenType {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+  EMAIL_CHANGE
+}
+
+enum MeasurementType {
+  ACTIONS
+  RECURRENT
+  CONSTRUCTION
+  PERCENTAGE
+  NUMBER
+}
+
+enum NumberMode {
+  ACCUMULATED
+  TOTAL
+}
+
+enum ChurchType {
+  CHURCH
+  GROUP
+}
+
+enum ActionStatus {
+  IDEA
+  PLANNED
+  IN_PROGRESS
+  WAITING
+  DONE
+  CANCELLED
+}
+
+enum DurationUnit {
+  HOURS
+  DAYS
+  WEEKS
+}
+
+enum RecurrenceFrequency {
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+}
+
+enum OccurrenceStatus {
+  PLANNED
+  DONE
+  CANCELLED
+}
+
+enum AssignmentRole {
+  OWNER
+  PARTICIPANT
+}
+
+enum AssignmentTargetType {
+  INDICATOR_YEAR
+  ACTION
+  CHECKLIST_ITEM
+}
+
+enum AttachmentTargetType {
+  ACTION
+  CONSTRUCTION_PROJECT
+  MESSAGE
+}
+
+enum ReminderTargetType {
+  INDICATOR_YEAR
+  ACTION
+  CHECKLIST_ITEM
+  GOAL
+}
+
+enum ReminderFrequency {
+  ONCE
+  DAILY
+  WEEKLY
+  MONTHLY
+  CUSTOM
+  DAYS_BEFORE
+}
+
+enum DeliveryChannel {
+  SYSTEM
+  EMAIL
+  PUSH
+  WHATSAPP
+  GOOGLE_CALENDAR
+}
+
+enum DeliveryStatus {
+  SENT
+  FAILED
+  RETRYING
+}
+
+enum ConversationTargetType {
+  INDICATOR_YEAR
+  ACTION
+}
+
+enum CalendarSyncScope {
+  ASSIGNED_ONLY
+  ALL_DISTRICT
+}
+
+enum CalendarConnectionStatus {
+  CONNECTED
+  RECONNECT_REQUIRED
+  ERROR
+}
+
+model User {
+  id                  String          @id @default(uuid())
+  name                String
+  email               String          @unique
+  pendingEmail        String?         @map("pending_email")
+  passwordHash        String          @map("password_hash")
+  phone               String?
+  avatarPath          String?         @map("avatar_path")
+  themePreference     ThemePreference @default(SYSTEM) @map("theme_preference")
+  timezone            String          @default("America/Campo_Grande")
+  emailVerifiedAt     DateTime?       @map("email_verified_at")
+  notificationPrefs   Json            @default("{}") @map("notification_prefs")
+  lgpdConsentAt       DateTime        @map("lgpd_consent_at")
+  lgpdConsentVersion  String          @default("1.0") @map("lgpd_consent_version")
+  failedLoginAttempts Int             @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime?       @map("locked_until")
+  active              Boolean         @default(true)
+  anonymizedAt        DateTime?       @map("anonymized_at")
+  createdAt           DateTime        @default(now()) @map("created_at")
+  updatedAt           DateTime        @updatedAt @map("updated_at")
+
+  memberships          Membership[]
+  authTokens           AuthToken[]
+  sessions             Session[]
+  sentInvitations      Invitation[] @relation("InvitedBy")
+  auditLogs            AuditLog[]
+  createdActions       Action[]     @relation("ActionCreatedBy")
+  responsibleActions   Action[]     @relation("ActionResponsible")
+  responsibleChecklist ChecklistItem[] @relation("ChecklistResponsible")
+  assignments          Assignment[] @relation("AssignmentUser")
+  assignedByMe         Assignment[] @relation("AssignmentBy")
+  uploadedAttachments  Attachment[] @relation("AttachmentUploadedBy")
+  updatedReviews       AnnualReview[] @relation("AnnualReviewUpdatedBy")
+  monitoredGoals           Goal[]                    @relation("GoalMonitorUser")
+  createdGoalEntries       GoalEntry[]               @relation("GoalEntryAuthor")
+  createdReminders         Reminder[]                @relation("ReminderCreatedBy")
+  reminderDeliveries       ReminderDelivery[]
+  notifications            Notification[]
+  pushSubscriptions        PushSubscription[]
+  createdConversations     Conversation[]            @relation("ConversationCreatedBy")
+  conversationParticipants ConversationParticipant[]
+  messages                 Message[]
+  messageReads             MessageRead[]
+  calendarConnection       CalendarConnection?
+  calendarEvents           CalendarEvent[]
+
+  @@map("users")
+}
+
+model District {
+  id                    String    @id @default(uuid())
+  name                  String
+  nameNormalized        String    @map("name_normalized")
+  association           String    @default("Sul-Mato-Grossense")
+  associationNormalized String    @map("association_normalized")
+  systemName            String    @default("Igreja em Crescimento") @map("system_name")
+  initialYear           Int       @default(2027) @map("initial_year")
+  pastorArrivalDate     DateTime? @map("pastor_arrival_date")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  memberships          Membership[]
+  invitations          Invitation[]
+  churches             Church[]
+  indicators           Indicator[]
+  indicatorConfigs     DistrictIndicatorConfig[]
+  indicatorYears       IndicatorYear[]
+  ministryAreas        MinistryArea[]
+  actions              Action[]
+  actionSteps          ActionStep[]
+  checklistItems       ChecklistItem[]
+  actionOccurrences    ActionOccurrence[]
+  constructionProjects ConstructionProject[]
+  projectStages        ProjectStage[]
+  assignments          Assignment[]
+  attachments          Attachment[]
+  annualReviews        AnnualReview[]
+  goals                Goal[]
+  goalEntries          GoalEntry[]
+  strategies           Strategy[]
+  goalChurchTargets        GoalChurchTarget[]
+  goalMilestones           GoalMilestone[]
+  reminders                Reminder[]
+  reminderDeliveries       ReminderDelivery[]
+  notifications            Notification[]
+  conversations            Conversation[]
+  conversationParticipants ConversationParticipant[]
+  messages                 Message[]
+  calendarConnections      CalendarConnection[]
+  calendarEvents           CalendarEvent[]
+  auditLogs                AuditLog[]
+
+  @@unique([nameNormalized, associationNormalized])
+  @@map("districts")
+}
+
+model Membership {
+  id            String         @id @default(uuid())
+  userId        String         @map("user_id")
+  districtId    String         @map("district_id")
+  role          MembershipRole
+  arrivalDate   DateTime?      @map("arrival_date")
+  active        Boolean        @default(true)
+  deactivatedAt DateTime?      @map("deactivated_at")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  district District @relation(fields: [districtId], references: [id], onDelete: Cascade)
+
+  @@index([userId, active])
+  @@index([districtId, active])
+  @@map("memberships")
+}
+
+model Invitation {
+  id                   String         @id @default(uuid())
+  districtId           String         @map("district_id")
+  email                String
+  name                 String?
+  role                 MembershipRole @default(VIEWER)
+  isDistrictTransfer   Boolean        @default(false) @map("is_district_transfer")
+  keepPreviousAsViewer Boolean        @default(false) @map("keep_previous_as_viewer")
+  arrivalDate          DateTime?      @map("arrival_date")
+  tokenHash            String         @unique @map("token_hash")
+  invitedById          String         @map("invited_by_id")
+  expiresAt            DateTime       @map("expires_at")
+  acceptedAt           DateTime?      @map("accepted_at")
+  revokedAt            DateTime?      @map("revoked_at")
+  createdAt            DateTime       @default(now()) @map("created_at")
+
+  district  District @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  invitedBy User     @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: Cascade)
+
+  @@index([districtId, email])
+  @@map("invitations")
+}
+
+model Church {
+  id          String     @id @default(uuid())
+  districtId  String     @map("district_id")
+  name        String
+  type        ChurchType @default(CHURCH)
+  city        String
+  address     String?
+  leaders     String?
+  memberCount Int        @default(0) @map("member_count")
+  deletedAt   DateTime?  @map("deleted_at")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  district             District              @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  actionsAtLocation    Action[]              @relation("ActionLocationChurch")
+  participatingActions ActionChurch[]
+  constructionProjects ConstructionProject[]
+  goalEntries          GoalEntry[]
+  goalChurchTargets    GoalChurchTarget[]
+
+  @@index([districtId, deletedAt])
+  @@map("churches")
+}
+
+model AuthToken {
+  id        String        @id @default(uuid())
+  userId    String        @map("user_id")
+  type      AuthTokenType
+  tokenHash String        @unique @map("token_hash")
+  payload   Json?
+  expiresAt DateTime      @map("expires_at")
+  usedAt    DateTime?     @map("used_at")
+  createdAt DateTime      @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@map("auth_tokens")
+}
+
+model Session {
+  id         String    @id @default(uuid())
+  userId     String    @map("user_id")
+  tokenHash  String    @unique @map("token_hash")
+  userAgent  String?   @map("user_agent")
+  ipAddress  String?   @map("ip_address")
+  expiresAt  DateTime  @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+  lastUsedAt DateTime  @default(now()) @map("last_used_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@map("sessions")
+}
+
+model Pillar {
+  id         String   @id @default(uuid())
+  code       String   @unique
+  name       String
+  sortOrder  Int      @unique @map("sort_order")
+  colorLight String   @map("color_light")
+  colorDark  String   @map("color_dark")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  indicators Indicator[]
+
+  @@map("pillars")
+}
+
+model Indicator {
+  id              String          @id @default(uuid())
+  pillarId        String          @map("pillar_id")
+  districtId      String?         @map("district_id")
+  code            String          @unique
+  name            String
+  sortOrder       Int             @map("sort_order")
+  measurementType MeasurementType @map("measurement_type")
+  numberMode      NumberMode?     @map("number_mode")
+  isSystemDefault Boolean         @default(false) @map("is_system_default")
+  active          Boolean         @default(true)
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  pillar          Pillar                    @relation(fields: [pillarId], references: [id], onDelete: Cascade)
+  district        District?                 @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  districtConfigs DistrictIndicatorConfig[]
+  indicatorYears  IndicatorYear[]
+
+  @@index([pillarId, sortOrder])
+  @@index([districtId])
+  @@map("indicators")
+}
+
+model DistrictIndicatorConfig {
+  id              String           @id @default(uuid())
+  districtId      String           @map("district_id")
+  indicatorId     String           @map("indicator_id")
+  active          Boolean          @default(true)
+  measurementType MeasurementType? @map("measurement_type")
+  numberMode      NumberMode?      @map("number_mode")
+  customName      String?          @map("custom_name")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+
+  district  District  @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  indicator Indicator @relation(fields: [indicatorId], references: [id], onDelete: Cascade)
+
+  @@unique([districtId, indicatorId])
+  @@index([districtId])
+  @@map("district_indicator_configs")
+}
+
+model IndicatorYear {
+  id                   String               @id @default(uuid())
+  districtId           String               @map("district_id")
+  indicatorId          String               @map("indicator_id")
+  yearIndex            Int                  @map("year_index")
+  calendarYear         Int                  @map("calendar_year")
+  notes                String?
+  recurrenceFrequency  RecurrenceFrequency? @map("recurrence_frequency")
+  recurrenceDayOfWeek  Int?                 @map("recurrence_day_of_week")
+  recurrenceDayOfMonth Int?                 @map("recurrence_day_of_month")
+  createdAt            DateTime             @default(now()) @map("created_at")
+  updatedAt            DateTime             @updatedAt @map("updated_at")
+
+  district             District              @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  indicator            Indicator             @relation(fields: [indicatorId], references: [id], onDelete: Cascade)
+  actions              Action[]
+  occurrences          ActionOccurrence[]
+  constructionProjects ConstructionProject[]
+  assignments          Assignment[]
+  goal                 Goal?
+  reminders            Reminder[]
+  conversations        Conversation[]
+
+  @@unique([districtId, indicatorId, yearIndex])
+  @@index([districtId, yearIndex])
+  @@map("indicator_years")
+}
+
+model MinistryArea {
+  id              String   @id @default(uuid())
+  districtId      String?  @map("district_id")
+  code            String   @unique
+  name            String
+  sortOrder       Int      @map("sort_order")
+  isSystemDefault Boolean  @default(false) @map("is_system_default")
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  district District? @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  actions  Action[]
+
+  @@index([districtId, sortOrder])
+  @@map("ministry_areas")
+}
+
+model Action {
+  id                      String        @id @default(uuid())
+  districtId              String        @map("district_id")
+  indicatorYearId         String        @map("indicator_year_id")
+  ministryAreaId          String?       @map("ministry_area_id")
+  title                   String
+  status                  ActionStatus  @default(IDEA)
+  isTemplate              Boolean       @default(false) @map("is_template")
+  targetAudience          String?       @map("target_audience")
+  expectedPeople          Int?          @map("expected_people")
+  startDate               DateTime?     @map("start_date")
+  endDate                 DateTime?     @map("end_date")
+  isDateConfirmed         Boolean       @default(false) @map("is_date_confirmed")
+  startTime               String?       @map("start_time")
+  recurrenceNote          String?       @map("recurrence_note")
+  churchId                String?       @map("church_id")
+  customLocation          String?       @map("custom_location")
+  address                 String?
+  onlineLink              String?       @map("online_link")
+  responsibleUserId       String?       @map("responsible_user_id")
+  responsibleExternalName String?       @map("responsible_external_name")
+  externalTeam            String?       @map("external_team")
+  guestName               String?       @map("guest_name")
+  durationValue           Int?          @map("duration_value")
+  durationUnit            DurationUnit? @map("duration_unit")
+  objective               String?
+  expectedResult          String?       @map("expected_result")
+  budgetPlannedCents      Int           @default(0) @map("budget_planned_cents")
+  budgetSpentCents        Int           @default(0) @map("budget_spent_cents")
+  materials               String?
+  fundingSource           String?       @map("funding_source")
+  risksObstacles          String?       @map("risks_obstacles")
+  planB                   String?       @map("plan_b")
+  observations            String?
+  actualDate              DateTime?     @map("actual_date")
+  actualParticipants      Int?          @map("actual_participants")
+  actualResult            String?       @map("actual_result")
+  learnings               String?
+  cancelReason            String?       @map("cancel_reason")
+  cancelledAt             DateTime?     @map("cancelled_at")
+  deletedAt               DateTime?     @map("deleted_at")
+  createdById             String        @map("created_by_id")
+  createdAt               DateTime      @default(now()) @map("created_at")
+  updatedAt               DateTime      @updatedAt @map("updated_at")
+
+  district        District           @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  indicatorYear   IndicatorYear      @relation(fields: [indicatorYearId], references: [id], onDelete: Cascade)
+  ministryArea    MinistryArea?      @relation(fields: [ministryAreaId], references: [id], onDelete: SetNull)
+  church          Church?            @relation("ActionLocationChurch", fields: [churchId], references: [id], onDelete: SetNull)
+  responsibleUser User?              @relation("ActionResponsible", fields: [responsibleUserId], references: [id], onDelete: SetNull)
+  createdBy       User               @relation("ActionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  churches        ActionChurch[]
+  steps           ActionStep[]
+  checklistItems  ChecklistItem[]
+  occurrences     ActionOccurrence[]
+  assignments     Assignment[]
+  attachments     Attachment[]
+  strategyLinks   StrategyAction[]
+  reminders       Reminder[]
+  conversations   Conversation[]
+  calendarEvents  CalendarEvent[]
+
+  @@index([districtId, indicatorYearId, deletedAt])
+  @@index([districtId, status, deletedAt])
+  @@map("actions")
+}
+
+model ActionChurch {
+  actionId String @map("action_id")
+  churchId String @map("church_id")
+
+  action Action @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  church Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+
+  @@id([actionId, churchId])
+  @@map("action_churches")
+}
+
+model ActionStep {
+  id              String    @id @default(uuid())
+  districtId      String    @map("district_id")
+  actionId        String    @map("action_id")
+  title           String
+  responsibleName String?   @map("responsible_name")
+  dueDate         DateTime? @map("due_date")
+  completed       Boolean   @default(false)
+  sortOrder       Int       @default(0) @map("sort_order")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  district District @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  action   Action   @relation(fields: [actionId], references: [id], onDelete: Cascade)
+
+  @@index([actionId, sortOrder])
+  @@map("action_steps")
+}
+
+model ChecklistItem {
+  id                      String    @id @default(uuid())
+  districtId              String    @map("district_id")
+  actionId                String    @map("action_id")
+  title                   String
+  responsibleUserId       String?   @map("responsible_user_id")
+  responsibleExternalName String?   @map("responsible_external_name")
+  dueDate                 DateTime? @map("due_date")
+  resolved                Boolean   @default(false)
+  resolvedAt              DateTime? @map("resolved_at")
+  sortOrder               Int       @default(0) @map("sort_order")
+  createdAt               DateTime  @default(now()) @map("created_at")
+  updatedAt               DateTime  @updatedAt @map("updated_at")
+
+  district        District     @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  action          Action       @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  responsibleUser User?        @relation("ChecklistResponsible", fields: [responsibleUserId], references: [id], onDelete: SetNull)
+  assignments     Assignment[]
+  reminders       Reminder[]
+
+  @@index([actionId, sortOrder])
+  @@index([districtId, resolved])
+  @@map("checklist_items")
+}
+
+model ActionOccurrence {
+  id                String           @id @default(uuid())
+  districtId        String           @map("district_id")
+  indicatorYearId   String           @map("indicator_year_id")
+  actionId          String?          @map("action_id")
+  title             String
+  scheduledDate     DateTime         @map("scheduled_date")
+  actualDate        DateTime?        @map("actual_date")
+  status            OccurrenceStatus @default(PLANNED)
+  participantsCount Int?             @map("participants_count")
+  notes             String?
+  sortOrder         Int              @default(0) @map("sort_order")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+
+  district      District      @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  indicatorYear IndicatorYear @relation(fields: [indicatorYearId], references: [id], onDelete: Cascade)
+  action        Action?       @relation(fields: [actionId], references: [id], onDelete: SetNull)
+
+  @@index([districtId, indicatorYearId, scheduledDate])
+  @@map("action_occurrences")
+}
+
+model ConstructionProject {
+  id                 String    @id @default(uuid())
+  districtId         String    @map("district_id")
+  indicatorYearId    String    @map("indicator_year_id")
+  churchId           String?   @map("church_id")
+  name               String
+  city               String
+  budgetPlannedCents Int       @default(0) @map("budget_planned_cents")
+  budgetSpentCents   Int       @default(0) @map("budget_spent_cents")
+  notes              String?
+  active             Boolean   @default(true)
+  deletedAt          DateTime? @map("deleted_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  district      District       @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  indicatorYear IndicatorYear  @relation(fields: [indicatorYearId], references: [id], onDelete: Cascade)
+  church        Church?        @relation(fields: [churchId], references: [id], onDelete: SetNull)
+  stages        ProjectStage[]
+  attachments   Attachment[]
+
+  @@index([districtId, indicatorYearId, deletedAt])
+  @@map("construction_projects")
+}
+
+model ProjectStage {
+  id              String    @id @default(uuid())
+  districtId      String    @map("district_id")
+  projectId       String    @map("project_id")
+  name            String
+  weightPercent   Int       @map("weight_percent")
+  progressPercent Int       @default(0) @map("progress_percent")
+  completed       Boolean   @default(false)
+  completedAt     DateTime? @map("completed_at")
+  notes           String?
+  sortOrder       Int       @default(0) @map("sort_order")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  district District            @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  project  ConstructionProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, sortOrder])
+  @@map("project_stages")
+}
+
+model Assignment {
+  id              String               @id @default(uuid())
+  districtId      String               @map("district_id")
+  userId          String               @map("user_id")
+  targetType      AssignmentTargetType @map("target_type")
+  indicatorYearId String?              @map("indicator_year_id")
+  actionId        String?              @map("action_id")
+  checklistItemId String?              @map("checklist_item_id")
+  role            AssignmentRole       @default(PARTICIPANT)
+  assignedById    String               @map("assigned_by_id")
+  createdAt       DateTime             @default(now()) @map("created_at")
+
+  district      District       @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  user          User           @relation("AssignmentUser", fields: [userId], references: [id], onDelete: Cascade)
+  assignedBy    User           @relation("AssignmentBy", fields: [assignedById], references: [id], onDelete: Restrict)
+  indicatorYear IndicatorYear? @relation(fields: [indicatorYearId], references: [id], onDelete: Cascade)
+  action        Action?        @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  checklistItem ChecklistItem? @relation(fields: [checklistItemId], references: [id], onDelete: Cascade)
+
+  @@index([districtId, userId])
+  @@index([actionId])
+  @@index([indicatorYearId])
+  @@index([checklistItemId])
+  @@map("assignments")
+}
+
+model Attachment {
+  id                    String               @id @default(uuid())
+  districtId            String               @map("district_id")
+  targetType            AttachmentTargetType @map("target_type")
+  actionId              String?              @map("action_id")
+  constructionProjectId String?              @map("construction_project_id")
+  messageId             String?              @map("message_id")
+  originalName          String               @map("original_name")
+  mimeType              String               @map("mime_type")
+  sizeBytes             Int                  @map("size_bytes")
+  storagePath           String               @map("storage_path")
+  uploadedById          String               @map("uploaded_by_id")
+  createdAt             DateTime             @default(now()) @map("created_at")
+
+  district            District             @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  action              Action?              @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  constructionProject ConstructionProject? @relation(fields: [constructionProjectId], references: [id], onDelete: Cascade)
+  message             Message?             @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  uploadedBy          User                 @relation("AttachmentUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([districtId, actionId])
+  @@index([districtId, constructionProjectId])
+  @@index([districtId, messageId])
+  @@map("attachments")
+}
+
+model AnnualReview {
+  id           String    @id @default(uuid())
+  districtId   String    @map("district_id")
+  yearIndex    Int       @map("year_index")
+  calendarYear Int       @map("calendar_year")
+  reviewDate   DateTime? @map("review_date")
+  participants String?
+  assessment   String?
+  nextSteps    String?   @map("next_steps")
+  completed    Boolean   @default(false)
+  updatedById  String?   @map("updated_by_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  district  District @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  updatedBy User?    @relation("AnnualReviewUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@unique([districtId, yearIndex])
+  @@map("annual_reviews")
+}
+
+model Goal {
+  id                  String   @id @default(uuid())
+  districtId          String   @map("district_id")
+  indicatorYearId     String   @unique @map("indicator_year_id")
+  baselineValue       Float?   @map("baseline_value")
+  baselineSource      String?  @map("baseline_source")
+  previousPeriodValue Float?   @map("previous_period_value")
+  targetValue         Float?   @map("target_value")
+  justification       String?
+  weight              Float    @default(1)
+  monitorUserId       String?  @map("monitor_user_id")
+  monitorName         String?  @map("monitor_name")
+  monitorFrequency    String?  @map("monitor_frequency")
+  resourcesNeeded     String?  @map("resources_needed")
+  obstacles           String?
+  planB               String?  @map("plan_b")
+  whatIsMissing       String?  @map("what_is_missing")
+  proofMethod         String?  @map("proof_method")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  district      District           @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  indicatorYear IndicatorYear      @relation(fields: [indicatorYearId], references: [id], onDelete: Cascade)
+  monitorUser   User?              @relation("GoalMonitorUser", fields: [monitorUserId], references: [id], onDelete: SetNull)
+  entries       GoalEntry[]
+  strategies    Strategy[]
+  churchTargets GoalChurchTarget[]
+  milestones    GoalMilestone[]
+  reminders     Reminder[]
+
+  @@index([districtId])
+  @@map("goals")
+}
+
+model GoalEntry {
+  id          String   @id @default(uuid())
+  districtId  String   @map("district_id")
+  goalId      String   @map("goal_id")
+  churchId    String?  @map("church_id")
+  entryDate   DateTime @map("entry_date")
+  value       Float
+  note        String?
+  createdById String   @map("created_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  district  District @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  goal      Goal     @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  church    Church?  @relation(fields: [churchId], references: [id], onDelete: SetNull)
+  createdBy User     @relation("GoalEntryAuthor", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([districtId, goalId, entryDate])
+  @@index([churchId])
+  @@map("goal_entries")
+}
+
+model Strategy {
+  id          String   @id @default(uuid())
+  districtId  String   @map("district_id")
+  goalId      String   @map("goal_id")
+  title       String
+  description String?
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  district District         @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  goal     Goal             @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  actions  StrategyAction[]
+
+  @@index([goalId, sortOrder])
+  @@map("strategies")
+}
+
+model StrategyAction {
+  strategyId String @map("strategy_id")
+  actionId   String @map("action_id")
+
+  strategy Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  action   Action   @relation(fields: [actionId], references: [id], onDelete: Cascade)
+
+  @@id([strategyId, actionId])
+  @@map("strategy_actions")
+}
+
+model GoalChurchTarget {
+  id          String   @id @default(uuid())
+  districtId  String   @map("district_id")
+  goalId      String   @map("goal_id")
+  churchId    String   @map("church_id")
+  targetValue Float    @map("target_value")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  district District @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  goal     Goal     @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  church   Church   @relation(fields: [churchId], references: [id], onDelete: Cascade)
+
+  @@unique([goalId, churchId])
+  @@index([districtId])
+  @@map("goal_church_targets")
+}
+
+model GoalMilestone {
+  id            String   @id @default(uuid())
+  districtId    String   @map("district_id")
+  goalId        String   @map("goal_id")
+  month         Int
+  label         String
+  expectedValue Float    @map("expected_value")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  district District @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  goal     Goal     @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@unique([goalId, month])
+  @@index([districtId])
+  @@map("goal_milestones")
+}
+
+model Reminder {
+  id                  String             @id @default(uuid())
+  districtId          String             @map("district_id")
+  targetType          ReminderTargetType @map("target_type")
+  indicatorYearId     String?            @map("indicator_year_id")
+  actionId            String?            @map("action_id")
+  checklistItemId     String?            @map("checklist_item_id")
+  goalId              String?            @map("goal_id")
+  title               String
+  message             String
+  frequency           ReminderFrequency
+  daysOfWeek          Int[]              @default([]) @map("days_of_week")
+  dayOfMonth          Int?               @map("day_of_month")
+  monthlyRule         String?            @map("monthly_rule")
+  customIntervalDays  Int?               @map("custom_interval_days")
+  daysBefore          Int?               @map("days_before")
+  timeOfDay           String             @default("08:00") @map("time_of_day")
+  startDate           DateTime           @map("start_date")
+  endDate             DateTime?          @map("end_date")
+  recipientUserIds    String[]           @default([]) @map("recipient_user_ids")
+  channels            DeliveryChannel[]  @default([SYSTEM])
+  active              Boolean            @default(true)
+  isAutomatic         Boolean            @default(false) @map("is_automatic")
+  createdById         String             @map("created_by_id")
+  createdAt           DateTime           @default(now()) @map("created_at")
+  updatedAt           DateTime           @updatedAt @map("updated_at")
+
+  district      District           @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  indicatorYear IndicatorYear?     @relation(fields: [indicatorYearId], references: [id], onDelete: Cascade)
+  action        Action?            @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  checklistItem ChecklistItem?     @relation(fields: [checklistItemId], references: [id], onDelete: Cascade)
+  goal          Goal?              @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  createdBy     User               @relation("ReminderCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  deliveries    ReminderDelivery[]
+
+  @@index([districtId, active])
+  @@index([actionId])
+  @@map("reminders")
+}
+
+model ReminderDelivery {
+  id              String          @id @default(uuid())
+  districtId      String          @map("district_id")
+  reminderId      String?         @map("reminder_id")
+  dedupeKey       String          @unique @map("dedupe_key")
+  scheduledForKey String          @map("scheduled_for_key")
+  userId          String          @map("user_id")
+  channel         DeliveryChannel
+  status          DeliveryStatus  @default(SENT)
+  attempts        Int             @default(1)
+  lastError       String?         @map("last_error")
+  sentAt          DateTime?       @map("sent_at")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  district District  @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  reminder Reminder? @relation(fields: [reminderId], references: [id], onDelete: Cascade)
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([districtId, status])
+  @@map("reminder_deliveries")
+}
+
+model Notification {
+  id           String    @id @default(uuid())
+  districtId   String    @map("district_id")
+  userId       String    @map("user_id")
+  kind         String    @default("REMINDER")
+  title        String
+  body         String
+  linkUrl      String?   @map("link_url")
+  readAt       DateTime? @map("read_at")
+  snoozedUntil DateTime? @map("snoozed_until")
+  muted        Boolean   @default(false)
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  district District @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([districtId, userId, readAt])
+  @@map("notifications")
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?  @map("user_agent")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+model Conversation {
+  id              String                 @id @default(uuid())
+  districtId      String                 @map("district_id")
+  targetType      ConversationTargetType @map("target_type")
+  indicatorYearId String?                @unique @map("indicator_year_id")
+  actionId        String?                @unique @map("action_id")
+  createdById     String                 @map("created_by_id")
+  createdAt       DateTime               @default(now()) @map("created_at")
+  updatedAt       DateTime               @updatedAt @map("updated_at")
+
+  district      District                  @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  indicatorYear IndicatorYear?            @relation(fields: [indicatorYearId], references: [id], onDelete: Cascade)
+  action        Action?                   @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  createdBy     User                      @relation("ConversationCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  participants  ConversationParticipant[]
+  messages      Message[]
+  reads         MessageRead[]
+
+  @@index([districtId])
+  @@map("conversations")
+}
+
+model ConversationParticipant {
+  id             String   @id @default(uuid())
+  districtId     String   @map("district_id")
+  conversationId String   @map("conversation_id")
+  userId         String   @map("user_id")
+  joinedByAdmin  Boolean  @default(false) @map("joined_by_admin")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  district     District     @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([districtId, userId])
+  @@map("conversation_participants")
+}
+
+model Message {
+  id             String    @id @default(uuid())
+  districtId     String    @map("district_id")
+  conversationId String    @map("conversation_id")
+  senderId       String?   @map("sender_id")
+  body           String
+  isSystemNotice Boolean   @default(false) @map("is_system_notice")
+  mentionedIds   String[]  @default([]) @map("mentioned_ids")
+  editedAt       DateTime? @map("edited_at")
+  deletedAt      DateTime? @map("deleted_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  district     District     @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User?        @relation(fields: [senderId], references: [id], onDelete: SetNull)
+  attachments  Attachment[]
+
+  @@index([conversationId, createdAt])
+  @@map("messages")
+}
+
+model MessageRead {
+  conversationId String   @map("conversation_id")
+  userId         String   @map("user_id")
+  lastReadAt     DateTime @default(now()) @map("last_read_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@map("message_reads")
+}
+
+model CalendarConnection {
+  id                    String                   @id @default(uuid())
+  districtId            String                   @map("district_id")
+  userId                String                   @unique @map("user_id")
+  googleEmail           String                   @map("google_email")
+  secondaryCalendarId   String                   @map("secondary_calendar_id")
+  secondaryCalendarName String                   @default("Planejamento Distrital") @map("secondary_calendar_name")
+  encryptedAccessToken  String                   @map("encrypted_access_token")
+  encryptedRefreshToken String                   @map("encrypted_refresh_token")
+  tokenExpiresAt        DateTime                 @map("token_expires_at")
+  scopeMode             CalendarSyncScope        @default(ASSIGNED_ONLY) @map("scope_mode")
+  freebusyEnabled       Boolean                  @default(false) @map("freebusy_enabled")
+  syncToken             String?                  @map("sync_token")
+  status                CalendarConnectionStatus @default(CONNECTED)
+  lastSyncedAt          DateTime?                @map("last_synced_at")
+  lastError             String?                  @map("last_error")
+  retryCount            Int                      @default(0) @map("retry_count")
+  nextRetryAt           DateTime?                @map("next_retry_at")
+  createdAt             DateTime                 @default(now()) @map("created_at")
+  updatedAt             DateTime                 @updatedAt @map("updated_at")
+
+  district District @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([districtId, status])
+  @@map("calendar_connections")
+}
+
+model CalendarEvent {
+  id                  String    @id @default(uuid())
+  districtId          String    @map("district_id")
+  userId              String    @map("user_id")
+  actionId            String    @map("action_id")
+  googleCalendarId    String    @map("google_calendar_id")
+  googleEventId       String    @map("google_event_id")
+  etag                String?
+  removedInGoogle     Boolean   @default(false) @map("removed_in_google")
+  lastSyncedAt        DateTime  @default(now()) @map("last_synced_at")
+  lastRemoteUpdatedAt DateTime? @map("last_remote_updated_at")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  district District @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action   Action   @relation(fields: [actionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, actionId])
+  @@index([districtId, userId])
+  @@index([googleEventId])
+  @@map("calendar_events")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  districtId String?  @map("district_id")
+  userId     String?  @map("user_id")
+  actorLabel String?  @map("actor_label")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  beforeData Json?    @map("before_data")
+  afterData  Json?    @map("after_data")
+  ipAddress  String?  @map("ip_address")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  district District? @relation(fields: [districtId], references: [id], onDelete: SetNull)
+  user     User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([districtId, createdAt])
+  @@index([userId, createdAt])
+  @@map("audit_logs")
+}

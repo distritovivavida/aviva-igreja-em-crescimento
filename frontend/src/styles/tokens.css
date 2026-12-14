@@ -1,0 +1,81 @@
+:root,
+:root[data-theme='light'] {
+  --bg: #f7f9fb;
+  --surface: #ffffff;
+  --surface-subtle: #f0f4f8;
+  --text: #16212e;
+  --text-secondary: #56667a;
+  --primary: #1f4e79;
+  --primary-hover: #183e61;
+  --on-primary: #ffffff;
+  --border: #e1e7ee;
+  --border-strong: #c8d3e0;
+
+  /* Status & feedback */
+  --success: #1f7a53;
+  --success-bg: #eaf7f1;
+  --warning: #9a6410;
+  --warning-bg: #fdf5e6;
+  --danger: #b53445;
+  --danger-bg: #fdecef;
+  --info: #1f4e79;
+  --info-bg: #edf4fb;
+
+  /* 6 Indicadores (Claro) */
+  --ind-lideranca: #3b6fb6;
+  --ind-construcao: #a95c30;
+  --ind-financas: #277a5d;
+  --ind-relacionamento: #8a5ba8;
+  --ind-novas-geracoes: #9a6410;
+  --ind-missionarios: #b5475a;
+
+  /* Sombras e raios */
+  --shadow-sm: 0 1px 2px rgba(22, 33, 46, 0.06);
+  --shadow-md: 0 6px 20px rgba(22, 33, 46, 0.08);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  /* Tipografia */
+  --font-heading: 'Poppins', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+
+  /* Acessibilidade */
+  --focus-ring: 0 0 0 3px rgba(31, 78, 121, 0.35);
+}
+
+:root[data-theme='dark'] {
+  --bg: #0f1720;
+  --surface: #18222e;
+  --surface-subtle: #1f2c3b;
+  --text: #e8eef4;
+  --text-secondary: #a3b1c2;
+  --primary: #6fa8dc;
+  --primary-hover: #8bbbe6;
+  --on-primary: #0f1720;
+  --border: #2a3747;
+  --border-strong: #3b4c61;
+
+  /* Status & feedback */
+  --success: #5cc29d;
+  --success-bg: rgba(92, 194, 157, 0.14);
+  --warning: #dfaa4b;
+  --warning-bg: rgba(223, 170, 75, 0.15);
+  --danger: #f08090;
+  --danger-bg: rgba(240, 128, 144, 0.14);
+  --info: #6fa8dc;
+  --info-bg: rgba(111, 168, 220, 0.15);
+
+  /* 6 Indicadores (Escuro — clareados para contraste AA) */
+  --ind-lideranca: #72a4e8;
+  --ind-construcao: #e09162;
+  --ind-financas: #5cc29d;
+  --ind-relacionamento: #bc8fda;
+  --ind-novas-geracoes: #dfaa4b;
+  --ind-missionarios: #e88294;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --focus-ring: 0 0 0 3px rgba(111, 168, 220, 0.45);
+}

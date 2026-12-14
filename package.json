@@ -1,0 +1,15 @@
+{
+  "name": "aviva-igreja-em-crescimento",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Igreja em Crescimento — Planejamento pastoral distrital IASD (ciclo de 4 anos)",
+  "scripts": {
+    "dev:services": "docker compose -f docker-compose.dev.yml up -d",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "db:migrate": "npm --prefix backend run db:migrate",
+    "db:seed": "npm --prefix backend run db:seed",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "test": "npm --prefix backend run test && npm --prefix frontend run test"
+  }
+}

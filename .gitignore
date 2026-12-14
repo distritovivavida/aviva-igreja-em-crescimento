@@ -1,0 +1,26 @@
+# Dependências
+node_modules/
+
+# Builds
+dist/
+build/
+*.tsbuildinfo
+
+# Variáveis de ambiente
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+
+# Armazenamento privado de uploads e backups
+storage/
+backend/storage/
+backups/
+
+# Logs e temporários
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+coverage/
