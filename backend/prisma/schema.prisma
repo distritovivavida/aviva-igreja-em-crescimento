@@ -1,29 +1,34 @@
 generator client {
   provider      = "prisma-client-js"
-  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+  binaryTargets   = ["native", "rhel-openssl-3.0.x"]
+  previewFeatures = ["multiSchema"]
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+  schemas  = ["aviva"]
 }
 
 enum MembershipRole {
   PRIMARY_ADMIN
   ADMIN
   VIEWER
+  @@schema("aviva")
 }
 
 enum ThemePreference {
   LIGHT
   DARK
   SYSTEM
+  @@schema("aviva")
 }
 
 enum AuthTokenType {
   EMAIL_VERIFY
   PASSWORD_RESET
   EMAIL_CHANGE
+  @@schema("aviva")
 }
 
 enum MeasurementType {
@@ -32,16 +37,19 @@ enum MeasurementType {
   CONSTRUCTION
   PERCENTAGE
   NUMBER
+  @@schema("aviva")
 }
 
 enum NumberMode {
   ACCUMULATED
   TOTAL
+  @@schema("aviva")
 }
 
 enum ChurchType {
   CHURCH
   GROUP
+  @@schema("aviva")
 }
 
 enum ActionStatus {
@@ -51,41 +59,48 @@ enum ActionStatus {
   WAITING
   DONE
   CANCELLED
+  @@schema("aviva")
 }
 
 enum DurationUnit {
   HOURS
   DAYS
   WEEKS
+  @@schema("aviva")
 }
 
 enum RecurrenceFrequency {
   WEEKLY
   BIWEEKLY
   MONTHLY
+  @@schema("aviva")
 }
 
 enum OccurrenceStatus {
   PLANNED
   DONE
   CANCELLED
+  @@schema("aviva")
 }
 
 enum AssignmentRole {
   OWNER
   PARTICIPANT
+  @@schema("aviva")
 }
 
 enum AssignmentTargetType {
   INDICATOR_YEAR
   ACTION
   CHECKLIST_ITEM
+  @@schema("aviva")
 }
 
 enum AttachmentTargetType {
   ACTION
   CONSTRUCTION_PROJECT
   MESSAGE
+  @@schema("aviva")
 }
 
 enum ReminderTargetType {
@@ -93,6 +108,7 @@ enum ReminderTargetType {
   ACTION
   CHECKLIST_ITEM
   GOAL
+  @@schema("aviva")
 }
 
 enum ReminderFrequency {
@@ -102,6 +118,7 @@ enum ReminderFrequency {
   MONTHLY
   CUSTOM
   DAYS_BEFORE
+  @@schema("aviva")
 }
 
 enum DeliveryChannel {
@@ -110,28 +127,33 @@ enum DeliveryChannel {
   PUSH
   WHATSAPP
   GOOGLE_CALENDAR
+  @@schema("aviva")
 }
 
 enum DeliveryStatus {
   SENT
   FAILED
   RETRYING
+  @@schema("aviva")
 }
 
 enum ConversationTargetType {
   INDICATOR_YEAR
   ACTION
+  @@schema("aviva")
 }
 
 enum CalendarSyncScope {
   ASSIGNED_ONLY
   ALL_DISTRICT
+  @@schema("aviva")
 }
 
 enum CalendarConnectionStatus {
   CONNECTED
   RECONNECT_REQUIRED
   ERROR
+  @@schema("aviva")
 }
 
 model User {
@@ -181,6 +203,7 @@ model User {
   calendarEvents           CalendarEvent[]
 
   @@map("users")
+  @@schema("aviva")
 }
 
 model District {
@@ -228,6 +251,7 @@ model District {
 
   @@unique([nameNormalized, associationNormalized])
   @@map("districts")
+  @@schema("aviva")
 }
 
 model Membership {
@@ -247,6 +271,7 @@ model Membership {
   @@index([userId, active])
   @@index([districtId, active])
   @@map("memberships")
+  @@schema("aviva")
 }
 
 model Invitation {
@@ -270,6 +295,7 @@ model Invitation {
 
   @@index([districtId, email])
   @@map("invitations")
+  @@schema("aviva")
 }
 
 model Church {
@@ -294,6 +320,7 @@ model Church {
 
   @@index([districtId, deletedAt])
   @@map("churches")
+  @@schema("aviva")
 }
 
 model AuthToken {
@@ -310,6 +337,7 @@ model AuthToken {
 
   @@index([userId, type])
   @@map("auth_tokens")
+  @@schema("aviva")
 }
 
 model Session {
@@ -327,6 +355,7 @@ model Session {
 
   @@index([userId, revokedAt])
   @@map("sessions")
+  @@schema("aviva")
 }
 
 model Pillar {
@@ -342,6 +371,7 @@ model Pillar {
   indicators Indicator[]
 
   @@map("pillars")
+  @@schema("aviva")
 }
 
 model Indicator {
@@ -366,6 +396,7 @@ model Indicator {
   @@index([pillarId, sortOrder])
   @@index([districtId])
   @@map("indicators")
+  @@schema("aviva")
 }
 
 model DistrictIndicatorConfig {
@@ -385,6 +416,7 @@ model DistrictIndicatorConfig {
   @@unique([districtId, indicatorId])
   @@index([districtId])
   @@map("district_indicator_configs")
+  @@schema("aviva")
 }
 
 model IndicatorYear {
@@ -413,6 +445,7 @@ model IndicatorYear {
   @@unique([districtId, indicatorId, yearIndex])
   @@index([districtId, yearIndex])
   @@map("indicator_years")
+  @@schema("aviva")
 }
 
 model MinistryArea {
@@ -431,6 +464,7 @@ model MinistryArea {
 
   @@index([districtId, sortOrder])
   @@map("ministry_areas")
+  @@schema("aviva")
 }
 
 model Action {
@@ -498,6 +532,7 @@ model Action {
   @@index([districtId, indicatorYearId, deletedAt])
   @@index([districtId, status, deletedAt])
   @@map("actions")
+  @@schema("aviva")
 }
 
 model ActionChurch {
@@ -509,6 +544,7 @@ model ActionChurch {
 
   @@id([actionId, churchId])
   @@map("action_churches")
+  @@schema("aviva")
 }
 
 model ActionStep {
@@ -528,6 +564,7 @@ model ActionStep {
 
   @@index([actionId, sortOrder])
   @@map("action_steps")
+  @@schema("aviva")
 }
 
 model ChecklistItem {
@@ -553,6 +590,7 @@ model ChecklistItem {
   @@index([actionId, sortOrder])
   @@index([districtId, resolved])
   @@map("checklist_items")
+  @@schema("aviva")
 }
 
 model ActionOccurrence {
@@ -576,6 +614,7 @@ model ActionOccurrence {
 
   @@index([districtId, indicatorYearId, scheduledDate])
   @@map("action_occurrences")
+  @@schema("aviva")
 }
 
 model ConstructionProject {
@@ -601,6 +640,7 @@ model ConstructionProject {
 
   @@index([districtId, indicatorYearId, deletedAt])
   @@map("construction_projects")
+  @@schema("aviva")
 }
 
 model ProjectStage {
@@ -622,6 +662,7 @@ model ProjectStage {
 
   @@index([projectId, sortOrder])
   @@map("project_stages")
+  @@schema("aviva")
 }
 
 model Assignment {
@@ -648,6 +689,7 @@ model Assignment {
   @@index([indicatorYearId])
   @@index([checklistItemId])
   @@map("assignments")
+  @@schema("aviva")
 }
 
 model Attachment {
@@ -674,6 +716,7 @@ model Attachment {
   @@index([districtId, constructionProjectId])
   @@index([districtId, messageId])
   @@map("attachments")
+  @@schema("aviva")
 }
 
 model AnnualReview {
@@ -695,6 +738,7 @@ model AnnualReview {
 
   @@unique([districtId, yearIndex])
   @@map("annual_reviews")
+  @@schema("aviva")
 }
 
 model Goal {
@@ -729,6 +773,7 @@ model Goal {
 
   @@index([districtId])
   @@map("goals")
+  @@schema("aviva")
 }
 
 model GoalEntry {
@@ -751,6 +796,7 @@ model GoalEntry {
   @@index([districtId, goalId, entryDate])
   @@index([churchId])
   @@map("goal_entries")
+  @@schema("aviva")
 }
 
 model Strategy {
@@ -769,6 +815,7 @@ model Strategy {
 
   @@index([goalId, sortOrder])
   @@map("strategies")
+  @@schema("aviva")
 }
 
 model StrategyAction {
@@ -780,6 +827,7 @@ model StrategyAction {
 
   @@id([strategyId, actionId])
   @@map("strategy_actions")
+  @@schema("aviva")
 }
 
 model GoalChurchTarget {
@@ -798,6 +846,7 @@ model GoalChurchTarget {
   @@unique([goalId, churchId])
   @@index([districtId])
   @@map("goal_church_targets")
+  @@schema("aviva")
 }
 
 model GoalMilestone {
@@ -815,6 +864,7 @@ model GoalMilestone {
   @@unique([goalId, month])
   @@index([districtId])
   @@map("goal_milestones")
+  @@schema("aviva")
 }
 
 model Reminder {
@@ -855,6 +905,7 @@ model Reminder {
   @@index([districtId, active])
   @@index([actionId])
   @@map("reminders")
+  @@schema("aviva")
 }
 
 model ReminderDelivery {
@@ -878,6 +929,7 @@ model ReminderDelivery {
 
   @@index([districtId, status])
   @@map("reminder_deliveries")
+  @@schema("aviva")
 }
 
 model Notification {
@@ -898,6 +950,7 @@ model Notification {
 
   @@index([districtId, userId, readAt])
   @@map("notifications")
+  @@schema("aviva")
 }
 
 model PushSubscription {
@@ -913,6 +966,7 @@ model PushSubscription {
 
   @@index([userId])
   @@map("push_subscriptions")
+  @@schema("aviva")
 }
 
 model Conversation {
@@ -935,6 +989,7 @@ model Conversation {
 
   @@index([districtId])
   @@map("conversations")
+  @@schema("aviva")
 }
 
 model ConversationParticipant {
@@ -952,6 +1007,7 @@ model ConversationParticipant {
   @@unique([conversationId, userId])
   @@index([districtId, userId])
   @@map("conversation_participants")
+  @@schema("aviva")
 }
 
 model Message {
@@ -973,6 +1029,7 @@ model Message {
 
   @@index([conversationId, createdAt])
   @@map("messages")
+  @@schema("aviva")
 }
 
 model MessageRead {
@@ -985,6 +1042,7 @@ model MessageRead {
 
   @@id([conversationId, userId])
   @@map("message_reads")
+  @@schema("aviva")
 }
 
 model CalendarConnection {
@@ -1013,6 +1071,7 @@ model CalendarConnection {
 
   @@index([districtId, status])
   @@map("calendar_connections")
+  @@schema("aviva")
 }
 
 model CalendarEvent {
@@ -1037,6 +1096,7 @@ model CalendarEvent {
   @@index([districtId, userId])
   @@index([googleEventId])
   @@map("calendar_events")
+  @@schema("aviva")
 }
 
 model AuditLog {
@@ -1058,4 +1118,5 @@ model AuditLog {
   @@index([districtId, createdAt])
   @@index([userId, createdAt])
   @@map("audit_logs")
+  @@schema("aviva")
 }
