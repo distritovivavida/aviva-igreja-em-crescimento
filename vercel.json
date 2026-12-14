@@ -1,11 +1,12 @@
 {
   "version": 2,
+  "framework": null,
   "buildCommand": "npm --prefix backend install && npm --prefix backend run db:generate && npm --prefix backend run build && npm --prefix frontend install && npm --prefix frontend run build",
   "outputDirectory": "frontend/dist",
   "functions": {
     "api/index.mjs": {
       "maxDuration": 30,
-      "includeFiles": "backend/dist/**,backend/node_modules/.prisma/**,backend/node_modules/@prisma/**"
+      "includeFiles": "backend/dist/**,backend/node_modules/.prisma/**,backend/node_modules/@prisma/**,backend/node_modules/argon2/**"
     }
   },
   "rewrites": [

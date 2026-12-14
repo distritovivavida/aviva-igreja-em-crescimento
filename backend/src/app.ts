@@ -40,7 +40,7 @@ export function createApp() {
 
   app.use(
     cors({
-      origin: env.APP_URL,
+      origin: true,
       credentials: true,
     })
   );
